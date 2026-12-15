@@ -7,6 +7,15 @@ import { ORACAL_640_PALETTE, ORACAL_8500_PALETTE, OracalColor } from './oracalPa
 import { SignViewport3D } from './scene3d';
 import { ProfileDepthMm, RectBounds, SignConfig } from './types';
 import { buildVectorContours, loadVectorFile, ParsedVectorData } from './vectorLoader';
+import {
+  AdminPriceBreakdown,
+  fetchSignPriceQuote,
+  formatRub,
+  getActivePricingEndpoint,
+  getStoredAdminPin,
+  setCustomPricingEndpoint,
+  setStoredAdminPin,
+} from './pricingService';
 
 const $ = <T extends HTMLElement>(id: string) => {
   const el = document.getElementById(id);
@@ -62,8 +71,18 @@ const kpiLeds = $<HTMLElement>('kpiLeds');
 const kpiTape = $<HTMLElement>('kpiTape');
 const kpiPower = $<HTMLElement>('kpiPower');
 const kpiPsu = $<HTMLElement>('kpiPsu');
+const totalPriceValue = $<HTMLElement>('totalPriceValue');
+const totalPriceSub = $<HTMLElement>('totalPriceSub');
 const bomList = $<HTMLDivElement>('bomList');
 const letterBreakdown = $<HTMLDivElement>('letterBreakdown');
+
+const adminPricingPanel = $<HTMLElement>('adminPricingPanel');
+const adminEndpointInput = $<HTMLInputElement>('adminEndpointInput');
+const adminPinInput = $<HTMLInputElement>('adminPinInput');
+const adminSaveBtn = $<HTMLButtonElement>('adminSaveBtn');
+const adminResetBtn = $<HTMLButtonElement>('adminResetBtn');
+const adminStatusText = $<HTMLDivElement>('adminStatusText');
+const adminBreakdownBox = $<HTMLDivElement>('adminBreakdownBox');
 
 const statusBadge = $<HTMLDivElement>('statusBadge');
 const resetCamBtn = $<HTMLButtonElement>('resetCamBtn');
@@ -77,7 +96,10 @@ let sourceMode: 'text' | 'vector' = 'text';
 let forceVectorTapeMode = false;
 
 let lastBounds: RectBounds = { minX: -200, minY: 0, maxX: 200, maxY: 350 };
+let lastBom: ReturnType<typeof calculateBomSummary> | null = null;
 let rebuildTimer: number | null = null;
+let priceTimer: number | null = null;
+let priceAbort: AbortController | null = null;
 
 let selectedFaceOracal: OracalColor = ORACAL_8500_PALETTE[0]; // 010 Белый
 let selectedSideOracal: OracalColor = ORACAL_640_PALETTE[0]; // 070 Чёрный
@@ -321,6 +343,103 @@ function rebuildAll(fitCameraAfter = false) {
       return `<span class="letter-chip${item.tooThin ? ' thin' : ''}">${item.char}: <b>${parts.join(' + ')}</b> (${item.powerW.toFixed(1)} Вт)${warn}</span>`;
     })
     .join('');
+
+  lastBom = bom;
+  schedulePriceQuote(bom);
+}
+
+function isAdminModeActive(): boolean {
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  return hash.includes('admin') || params.has('admin');
+}
+
+function syncAdminPanelVisibility() {
+  const active = isAdminModeActive();
+  adminPricingPanel.classList.toggle('hidden', !active);
+  if (active) {
+    adminEndpointInput.value = getActivePricingEndpoint();
+    adminPinInput.value = getStoredAdminPin();
+  }
+}
+
+function renderAdminBreakdown(b?: AdminPriceBreakdown, authorized?: boolean) {
+  if (!isAdminModeActive()) return;
+  if (authorized === false) {
+    adminStatusText.textContent = 'Неверный PIN-код администратора (прайс защищён).';
+    adminBreakdownBox.classList.add('hidden');
+    adminBreakdownBox.innerHTML = '';
+    return;
+  }
+  if (!b) {
+    adminBreakdownBox.classList.add('hidden');
+    adminBreakdownBox.innerHTML = '';
+    return;
+  }
+
+  adminStatusText.textContent = 'Доступ администратора подтверждён.';
+  const rows = b.items
+    .map((it) => `<div class="bom-row"><span>${it.label}:</span><b>${formatRub(it.cost)}</b></div>`)
+    .join('');
+  adminBreakdownBox.innerHTML = `
+    ${rows}
+    <div class="bom-row"><span>Материалы итого:</span><b>${formatRub(b.materialsTotal)}</b></div>
+    <div class="bom-row"><span>Работа (фикс + %):</span><b>${formatRub(b.laborTotal)}</b></div>
+    <div class="bom-row"><span>Коэф. наценки:</span><b>× ${b.markupMultiplier}</b></div>
+    <div class="bom-row"><span>Мин. заказ:</span><b>${formatRub(b.minOrderPrice)}</b></div>
+    <div class="bom-row total"><span>Итог для клиента:</span><b>${formatRub(b.totalPriceRub)}</b></div>
+  `;
+  adminBreakdownBox.classList.remove('hidden');
+}
+
+function schedulePriceQuote(bom: ReturnType<typeof calculateBomSummary>, immediate = false) {
+  if (priceTimer !== null) {
+    window.clearTimeout(priceTimer);
+    priceTimer = null;
+  }
+
+  const endpoint = getActivePricingEndpoint();
+  if (!endpoint) {
+    totalPriceValue.textContent = 'По запросу';
+    totalPriceSub.textContent = 'Итоговый расчёт стоимости после подключения прайса';
+    if (isAdminModeActive()) {
+      adminStatusText.textContent = 'Вставьте URL Google Apps Script выше и нажмите «Применить».';
+      adminBreakdownBox.classList.add('hidden');
+    }
+    return;
+  }
+
+  totalPriceSub.textContent = 'Обновляем стоимость по прайсу…';
+
+  const runFetch = async () => {
+    if (priceAbort) priceAbort.abort();
+    priceAbort = new AbortController();
+    const adminPin = isAdminModeActive() ? getStoredAdminPin() : '';
+    try {
+      const resp = await fetchSignPriceQuote(bom, adminPin, priceAbort.signal);
+      if (!resp.ok || resp.totalPriceRub === undefined) {
+        totalPriceValue.textContent = 'По запросу';
+        totalPriceSub.textContent = resp.error ? `Ошибка прайса: ${resp.error}` : 'Прайс временно недоступен';
+        return;
+      }
+      totalPriceValue.textContent = formatRub(resp.totalPriceRub);
+      totalPriceSub.textContent = 'С учётом материалов, сборки и наценки';
+      renderAdminBreakdown(resp.breakdown, resp.adminAuthorized);
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') return;
+      totalPriceValue.textContent = 'По запросу';
+      totalPriceSub.textContent = 'Не удалось получить расчёт стоимости';
+      if (isAdminModeActive()) {
+        adminStatusText.textContent = `Ошибка запроса к Apps Script: ${(err as Error).message}`;
+      }
+    }
+  };
+
+  if (immediate) {
+    void runFetch();
+  } else {
+    priceTimer = window.setTimeout(() => void runFetch(), 220);
+  }
 }
 
 function scheduleRebuild(fitCamera = false) {
@@ -379,6 +498,7 @@ async function handleVectorFile(file: File) {
 }
 
 async function init() {
+  syncAdminPanelVisibility();
   renderSwatchPalette(faceSwatches, ORACAL_8500_PALETTE, selectedFaceOracal, (c) => {
     selectedFaceOracal = c;
   });
@@ -519,6 +639,28 @@ resetCamBtn.addEventListener('click', () => {
 
 frontCamBtn.addEventListener('click', () => {
   viewport.fitCamera(lastBounds, resolveProfileDepth(Number(heightInput.value)), true);
+});
+
+window.addEventListener('hashchange', () => {
+  syncAdminPanelVisibility();
+  if (lastBom) schedulePriceQuote(lastBom, true);
+});
+
+adminSaveBtn.addEventListener('click', () => {
+  setCustomPricingEndpoint(adminEndpointInput.value);
+  setStoredAdminPin(adminPinInput.value);
+  adminStatusText.textContent = 'Параметры сохранены, пересчитываем…';
+  if (lastBom) schedulePriceQuote(lastBom, true);
+});
+
+adminResetBtn.addEventListener('click', () => {
+  setCustomPricingEndpoint('');
+  setStoredAdminPin('');
+  adminEndpointInput.value = getActivePricingEndpoint();
+  adminPinInput.value = '';
+  adminBreakdownBox.classList.add('hidden');
+  adminStatusText.textContent = 'Локальные настройки сброшены.';
+  if (lastBom) schedulePriceQuote(lastBom, true);
 });
 
 init();

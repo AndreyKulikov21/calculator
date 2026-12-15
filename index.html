@@ -184,8 +184,34 @@
             </div>
           </div>
 
+          <div id="totalPriceCard" class="total-price-card">
+            <div class="total-price-top">
+              <span>Итоговая стоимость вывески</span>
+              <strong id="totalPriceValue" class="total-price-value">—</strong>
+            </div>
+            <div id="totalPriceSub" class="total-price-sub">Ожидание расчёта…</div>
+          </div>
+
           <div class="bom-list" id="bomList"></div>
           <div class="letter-breakdown" id="letterBreakdown"></div>
+        </section>
+
+        <section id="adminPricingPanel" class="panel-group admin-panel hidden">
+          <h2>Админ: прайс Google Sheets</h2>
+          <label class="field">
+            <span>URL веб-приложения Apps Script</span>
+            <input id="adminEndpointInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </label>
+          <label class="field">
+            <span>PIN администратора (из таблицы)</span>
+            <input id="adminPinInput" type="password" placeholder="PIN-код" />
+          </label>
+          <div class="row-2">
+            <button id="adminSaveBtn" type="button" class="action-btn">Применить</button>
+            <button id="adminResetBtn" type="button" class="action-btn secondary">Сбросить</button>
+          </div>
+          <div id="adminStatusText" class="admin-status"></div>
+          <div id="adminBreakdownBox" class="admin-breakdown hidden"></div>
         </section>
       </aside>
 

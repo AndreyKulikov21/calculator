@@ -333,7 +333,7 @@ input[type='color'] {
 }
 
 .mode-panel.hidden {
-  display: none;
+  display: none !important;
 }
 
 .action-btn {
@@ -385,7 +385,7 @@ input[type='color'] {
 }
 
 .hidden {
-  display: none;
+  display: none !important;
 }
 
 .toggles {
@@ -485,6 +485,82 @@ input[type='color'] {
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+.total-price-card {
+  background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+  border: 1.5px solid rgba(204, 0, 0, 0.35);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.total-price-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.total-price-top span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.total-price-value {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.total-price-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.admin-panel {
+  border-color: rgba(204, 0, 0, 0.4);
+  background: #fffafa;
+}
+
+.admin-panel input[type="url"],
+.admin-panel input[type="password"] {
+  width: 100%;
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 11.5px;
+  font-family: inherit;
+}
+
+.admin-status {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.admin-breakdown {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+}
+
+.admin-breakdown .bom-row.total {
+  border-top: 1px solid var(--border-strong);
+  margin-top: 3px;
+  padding-top: 5px;
+  color: var(--accent);
 }
 
 #canvasHost {
