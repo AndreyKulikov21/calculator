@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Калькулятор вывесок (Жидкий акрил) — 3D Прототип</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <header class="brand">
+          <div>
+            <h1>Калькулятор вывесок</h1>
+            <p class="subtitle">Жидкий акрил • Алюм. профиль 0.6 мм • 12V LED</p>
+          </div>
+        </header>
+
+        <section class="panel-group">
+          <h2>1. Макет: шрифт или вектор</h2>
+          <div class="mode-tabs" id="sourceModeTabs">
+            <button type="button" data-mode="text" class="active">Текст / Шрифт</button>
+            <button type="button" data-mode="vector">Вектор (SVG / DXF)</button>
+          </div>
+
+          <div id="textModePanel" class="mode-panel">
+            <label class="field">
+              <span>Текст вывески (Enter — новая строка)</span>
+              <textarea id="textInput" rows="2" maxlength="48" placeholder="Введите текст...">КАФЕ</textarea>
+            </label>
+
+            <div class="row-2">
+              <label class="field">
+                <span>Стандартный шрифт</span>
+                <select id="presetFontSelect">
+                  <option value="./fonts/arialbd.ttf" selected>Arial Bold</option>
+                  <option value="./fonts/impact.ttf">Impact</option>
+                  <option value="./fonts/calibrib.ttf">Calibri Bold</option>
+                  <option value="./fonts/arial.ttf">Arial Regular</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Свой шрифт (.ttf/.otf/.woff)</span>
+                <label class="file-btn">
+                  <input id="fontFileInput" type="file" accept=".ttf,.otf,.woff" hidden />
+                  <span id="fontFileName">Загрузить файл…</span>
+                </label>
+              </label>
+            </div>
+          </div>
+
+          <div id="vectorModePanel" class="mode-panel hidden">
+            <label class="field">
+              <span>Векторный файл логотипа (.svg / .dxf)</span>
+              <label class="file-btn">
+                <input id="vectorFileInput" type="file" accept=".svg,.dxf" hidden />
+                <span id="vectorFileName">Загрузить SVG или DXF…</span>
+              </label>
+            </label>
+
+            <div id="vectorMetaCard" class="spec-card hidden">
+              <div><span>Контуров:</span> <b id="vectorShapeCount">0</b></div>
+              <div><span>Исходный размер (1:1):</span> <b id="vectorNativeSize">—</b></div>
+              <div><span>Мин. высота под ленту (13.2 мм):</span> <b id="vectorMinTape">—</b></div>
+              <div><span>Мин. высота под модули (17.2 мм):</span> <b id="vectorMinMod">—</b></div>
+            </div>
+
+            <div id="vectorFitButtons" class="row-3 hidden">
+              <button id="fitNativeBtn" type="button" class="action-btn secondary">1:1</button>
+              <button id="fitTapeBtn" type="button" class="action-btn">Под ленту</button>
+              <button id="fitModBtn" type="button" class="action-btn secondary">Под модули</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-group">
+          <h2>2. Габариты и профиль</h2>
+          <label class="field">
+            <div class="field-top">
+              <span id="heightLabelTitle">Высота букв (кратно 5 мм)</span>
+              <strong id="heightValue">350 мм</strong>
+            </div>
+            <input id="heightInput" type="range" min="100" max="1200" step="5" value="350" />
+          </label>
+
+          <div class="field">
+            <div class="field-top">
+              <span>Глубина (ширина профиля 0.6 мм)</span>
+              <strong id="depthValue">40 мм (Авто)</strong>
+            </div>
+            <input id="depthInput" type="range" min="30" max="60" step="10" value="40" />
+            <div class="range-ticks">
+              <span>30 мм</span>
+              <span>40 мм</span>
+              <span>50 мм</span>
+              <span>60 мм</span>
+            </div>
+            <label class="toggle compact">
+              <input id="autoProfileToggle" type="checkbox" checked />
+              <span>Автоподбор профиля по высоте</span>
+            </label>
+          </div>
+
+          <div id="thinWarning" class="danger-box hidden"></div>
+        </section>
+
+        <section class="panel-group">
+          <h2>3. Светодиод Nova 1W (175°) и лента 12 мм</h2>
+          <div class="spec-card">
+            <div><span>Модули Nova 1W (175°):</span> <b>16 × 27.5 × 11 мм • 1.0 Вт</b></div>
+            <div><span>Лента 12 мм (до 150 мм, борт 30):</span> <b>Шаг 8 мм • 14.4 Вт/м</b></div>
+          </div>
+
+          <div class="computed-step">
+            <span>Условный диаметр Ø / режим:</span>
+            <strong id="stepReadout">Ø 54.5 мм</strong>
+          </div>
+          <div id="wireWarning" class="warning-box hidden"></div>
+        </section>
+
+        <section class="panel-group">
+          <h2>4. Цвета ORACAL и рама</h2>
+          <div class="field">
+            <div class="field-top">
+              <span>Акрил — ORACAL 8500</span>
+              <strong id="faceColorLabel">010 Белый</strong>
+            </div>
+            <div class="swatch-grid" id="faceSwatches"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <span>Профиль — ORACAL 640</span>
+              <strong id="sideColorLabel">070 Чёрный</strong>
+            </div>
+            <div class="swatch-grid" id="sideSwatches"></div>
+          </div>
+
+          <label class="field">
+            <div class="field-top">
+              <span>Прозрачность лицевой части</span>
+              <strong id="xrayValue">45%</strong>
+            </div>
+            <input id="xrayInput" type="range" min="0" max="100" step="5" value="45" />
+          </label>
+
+          <div class="toggles">
+            <label class="toggle">
+              <input id="ledsVisibleToggle" type="checkbox" checked />
+              <span>Показать светодиоды и ленту</span>
+            </label>
+            <label class="toggle">
+              <input id="frameToggle" type="checkbox" checked />
+              <span>Металлорама 20×20 мм (вкл/выкл, шаг 1 м)</span>
+            </label>
+            <label class="toggle">
+              <input id="ledsOnToggle" type="checkbox" />
+              <span>Включить подсветку (Ночь)</span>
+            </label>
+            <label class="toggle">
+              <input id="wiresToggle" type="checkbox" checked />
+              <span>Показать шлейф проводов</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel-group results">
+          <h2>5. Смета и электрика</h2>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span>Модули Nova 1W</span>
+              <strong id="kpiLeds">0 шт</strong>
+            </div>
+            <div class="kpi">
+              <span>LED-лента 12 мм</span>
+              <strong id="kpiTape">0.00 м</strong>
+            </div>
+            <div class="kpi">
+              <span>Мощность (×1.3 для БП)</span>
+              <strong id="kpiPower">0 Вт → 0 Вт</strong>
+            </div>
+            <div class="kpi accent">
+              <span>Блок питания (12V)</span>
+              <strong id="kpiPsu">—</strong>
+            </div>
+          </div>
+
+          <div class="bom-list" id="bomList"></div>
+          <div class="letter-breakdown" id="letterBreakdown"></div>
+        </section>
+      </aside>
+
+      <main class="viewport-wrap">
+        <div id="canvasHost"></div>
+        <div class="hud-top">
+          <div id="statusBadge" class="hud-pill">Загрузка 3D-моделей и шрифта…</div>
+          <div class="hud-actions">
+            <button id="resetCamBtn" type="button">Сброс камеры</button>
+            <button id="frontCamBtn" type="button">Вид спереди</button>
+          </div>
+        </div>
+        <div class="hud-bottom">
+          ЛКМ — вращение • ПКМ — сдвиг • Колесо — зум • Перетащите .ttf/.otf/.svg/.dxf на экран
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
