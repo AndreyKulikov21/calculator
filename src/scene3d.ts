@@ -349,12 +349,20 @@ export class SignViewport3D {
   private renderer: THREE.WebGLRenderer;
   private controls: OrbitControls;
 
-  private lettersGroup = new THREE.Group();
+  private frameGroup = new THREE.Group();
+  private backGroup = new THREE.Group();
+  private sideGroup = new THREE.Group();
+  private faceGroup = new THREE.Group();
   private ledsGroup = new THREE.Group();
   private tapeGroup = new THREE.Group();
   private thinWarnGroup = new THREE.Group();
   private wiresGroup = new THREE.Group();
-  private frameGroup = new THREE.Group();
+  private explodeGuidesGroup = new THREE.Group();
+
+  private explodeTarget = 0;
+  private explodeCurrent = 0;
+  private explodeStepM = 0.14;
+  private lastDepthM = 0.04;
 
   private nova1WGeos: LoadedLedGeometries | null = null;
 
@@ -470,11 +478,14 @@ export class SignViewport3D {
     this.scene.add(this.gridHelper);
 
     this.scene.add(this.frameGroup);
-    this.scene.add(this.lettersGroup);
+    this.scene.add(this.backGroup);
+    this.scene.add(this.sideGroup);
     this.scene.add(this.ledsGroup);
     this.scene.add(this.tapeGroup);
     this.scene.add(this.thinWarnGroup);
     this.scene.add(this.wiresGroup);
+    this.scene.add(this.faceGroup);
+    this.scene.add(this.explodeGuidesGroup);
 
     window.addEventListener('resize', this.onResize);
     this.animate();
@@ -557,32 +568,39 @@ export class SignViewport3D {
     totalBounds: RectBounds,
     config: SignConfig
   ) {
-    this.clearGroup(this.lettersGroup);
+    this.clearGroup(this.frameGroup);
+    this.clearGroup(this.backGroup);
+    this.clearGroup(this.sideGroup);
+    this.clearGroup(this.faceGroup);
     this.clearGroup(this.ledsGroup);
     this.clearGroup(this.tapeGroup);
     this.clearGroup(this.thinWarnGroup);
     this.clearGroup(this.wiresGroup);
-    this.clearGroup(this.frameGroup);
+    this.clearGroup(this.explodeGuidesGroup);
+
+    const signH = Math.max(0.1, (totalBounds.maxY - totalBounds.minY) * MM_TO_M);
+    this.lastDepthM = config.depthMm * MM_TO_M;
+    this.explodeStepM = Math.max(0.085, this.lastDepthM * 2.2, Math.min(0.26, signH * 0.35));
 
     this.applyVisualSettings(config);
 
-    // 1. Build Liquid Acrylic 3D letters (gray backplate inset inside 0.6mm aluminum wall so zero z-fighting)
+    // 1. Build Liquid Acrylic 3D letters separated into back, side/rim, and front acrylic layers
     for (const letter of letters) {
       const backShapes = letter.innerShapes.length > 0 ? letter.innerShapes : letter.shapes;
       const backGeo = buildSlabGeometry(backShapes, 0.1, BACK_THICKNESS_MM);
-      this.lettersGroup.add(new THREE.Mesh(backGeo, this.backMat));
+      this.backGroup.add(new THREE.Mesh(backGeo, this.backMat));
 
       const wallTopMm = Math.max(BACK_THICKNESS_MM, config.depthMm - ACRYLIC_THICKNESS_MM);
       const sideGeo = buildSideWallGeometry(letter.shapes, 0, wallTopMm);
-      this.lettersGroup.add(new THREE.Mesh(sideGeo, this.sideMat));
+      this.sideGroup.add(new THREE.Mesh(sideGeo, this.sideMat));
 
       const rimShapes = buildAluminumRimShapes(letter.shapes, letter.innerShapes);
       if (rimShapes.length > 0) {
         const rimGeo = buildSlabGeometry(rimShapes, wallTopMm, config.depthMm);
-        this.lettersGroup.add(new THREE.Mesh(rimGeo, this.sideMat));
+        this.sideGroup.add(new THREE.Mesh(rimGeo, this.sideMat));
       } else {
         const topSideGeo = buildSideWallGeometry(letter.shapes, wallTopMm, config.depthMm);
-        this.lettersGroup.add(new THREE.Mesh(topSideGeo, this.sideMat));
+        this.sideGroup.add(new THREE.Mesh(topSideGeo, this.sideMat));
       }
 
       if (letter.innerShapes.length > 0) {
@@ -593,7 +611,7 @@ export class SignViewport3D {
         );
         const faceMesh = new THREE.Mesh(faceGeo, this.faceMat);
         faceMesh.renderOrder = 2;
-        this.lettersGroup.add(faceMesh);
+        this.faceGroup.add(faceMesh);
       }
     }
 
@@ -728,6 +746,36 @@ export class SignViewport3D {
         this.frameGroup.add(mesh);
       }
     }
+
+    // 7. Build corner dashed guide lines for exploded view
+    const gx0 = totalBounds.minX * MM_TO_M;
+    const gx1 = totalBounds.maxX * MM_TO_M;
+    const gy0 = totalBounds.minY * MM_TO_M;
+    const gy1 = totalBounds.maxY * MM_TO_M;
+    if (gx1 > gx0 && gy1 > gy0) {
+      const zBack = -2.65 * this.explodeStepM - 0.015;
+      const zFront = 1.15 * this.explodeStepM + this.lastDepthM;
+      const guidePts = [
+        gx0, gy0, zBack, gx0, gy0, zFront,
+        gx1, gy0, zBack, gx1, gy0, zFront,
+        gx1, gy1, zBack, gx1, gy1, zFront,
+        gx0, gy1, zBack, gx0, gy1, zFront,
+      ];
+      const guideGeo = new THREE.BufferGeometry();
+      guideGeo.setAttribute('position', new THREE.Float32BufferAttribute(guidePts, 3));
+      const guideMat = new THREE.LineDashedMaterial({
+        color: 0xcc0000,
+        dashSize: 0.014,
+        gapSize: 0.01,
+        transparent: true,
+        opacity: 0.45,
+      });
+      const guideLines = new THREE.LineSegments(guideGeo, guideMat);
+      guideLines.computeLineDistances();
+      this.explodeGuidesGroup.add(guideLines);
+    }
+
+    this.applyExplodePositions();
   }
 
   applyVisualSettings(config: SignConfig) {
@@ -760,27 +808,47 @@ export class SignViewport3D {
     this.tapeGroup.visible = config.showLedsAndTape;
     this.wiresGroup.visible = config.showWires && config.showLedsAndTape;
     this.frameGroup.visible = config.showFrame;
+    this.explodeTarget = Math.max(0, Math.min(1, config.explodePct / 100));
+  }
+
+  private applyExplodePositions() {
+    const t = this.explodeCurrent;
+    const s = this.explodeStepM;
+    this.faceGroup.position.z = 1.15 * s * t;
+    this.sideGroup.position.z = 0;
+    this.thinWarnGroup.position.z = 0;
+    this.ledsGroup.position.z = -0.85 * s * t;
+    this.tapeGroup.position.z = -0.85 * s * t;
+    this.wiresGroup.position.z = -0.85 * s * t;
+    this.backGroup.position.z = -1.75 * s * t;
+    this.frameGroup.position.z = -2.65 * s * t;
+
+    this.explodeGuidesGroup.visible = t > 0.02;
+    this.explodeGuidesGroup.scale.z = Math.max(0.001, t);
   }
 
   fitCamera(
     totalBounds: { minX: number; minY: number; maxX: number; maxY: number },
     depthMm: number,
-    frontOnly = false
+    frontOnly = false,
+    exploded = false
   ) {
     const w = Math.max(0.2, (totalBounds.maxX - totalBounds.minX) * MM_TO_M);
     const h = Math.max(0.15, (totalBounds.maxY - totalBounds.minY) * MM_TO_M);
     const cx = ((totalBounds.minX + totalBounds.maxX) * 0.5) * MM_TO_M;
     const cy = ((totalBounds.minY + totalBounds.maxY) * 0.5) * MM_TO_M;
-    const cz = (depthMm * 0.5) * MM_TO_M;
+    const cz = exploded ? -0.45 * this.explodeStepM : (depthMm * 0.5) * MM_TO_M;
 
     const tanHalfFov = Math.tan((this.camera.fov * Math.PI) / 360);
     const distV = (h * 0.72) / tanHalfFov;
     const distH = (w * 0.62) / (tanHalfFov * Math.max(0.5, this.camera.aspect));
-    const dist = Math.max(0.6, distV, distH);
+    const dist = Math.max(0.6, distV, distH) * (exploded ? 1.25 : 1.0);
 
     this.controls.target.set(cx, cy, cz);
-    if (frontOnly) {
+    if (frontOnly && !exploded) {
       this.camera.position.set(cx, cy, cz + dist);
+    } else if (exploded) {
+      this.camera.position.set(cx + dist * 0.62, cy + dist * 0.24, cz + dist * 0.76);
     } else {
       this.camera.position.set(cx + dist * 0.24, cy + dist * 0.2, cz + dist * 0.94);
     }
@@ -798,6 +866,14 @@ export class SignViewport3D {
 
   private animate = () => {
     this.rafId = requestAnimationFrame(this.animate);
+    const diff = this.explodeTarget - this.explodeCurrent;
+    if (Math.abs(diff) > 0.001) {
+      this.explodeCurrent += diff * 0.16;
+      if (Math.abs(this.explodeTarget - this.explodeCurrent) <= 0.002) {
+        this.explodeCurrent = this.explodeTarget;
+      }
+      this.applyExplodePositions();
+    }
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   };

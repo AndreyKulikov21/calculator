@@ -129,6 +129,14 @@
             <input id="xrayInput" type="range" min="0" max="100" step="5" value="45" />
           </label>
 
+          <label class="field">
+            <div class="field-top">
+              <span>Взрыв-схема (слои)</span>
+              <strong id="explodeValue">0%</strong>
+            </div>
+            <input id="explodeInput" type="range" min="0" max="100" step="5" value="0" />
+          </label>
+
           <div class="toggles">
             <label class="toggle">
               <input id="ledsVisibleToggle" type="checkbox" checked />
@@ -220,9 +228,18 @@
         <div class="hud-top">
           <div id="statusBadge" class="hud-pill">Загрузка 3D-моделей и шрифта…</div>
           <div class="hud-actions">
+            <button id="explodeBtn" type="button">Взрыв-схема</button>
             <button id="resetCamBtn" type="button">Сброс камеры</button>
             <button id="frontCamBtn" type="button">Вид спереди</button>
           </div>
+        </div>
+        <div id="explodeLegend" class="explode-legend hidden">
+          <div class="explode-title">Слои вывески (спереди назад):</div>
+          <div><span class="dot dot-face"></span>1. Жидкий акрил 2.5 мм (ORACAL 8500)</div>
+          <div><span class="dot dot-side"></span>2. Алюм. профиль 0.6 мм (ORACAL 641)</div>
+          <div><span class="dot dot-led"></span>3. Светодиоды Nova 1W / лента 12 мм</div>
+          <div><span class="dot dot-back"></span>4. Задник ПВХ 5 мм</div>
+          <div><span class="dot dot-frame"></span>5. Металлорама 20×20 мм</div>
         </div>
         <div class="hud-bottom">
           ЛКМ — вращение • ПКМ — сдвиг • Колесо — зум • Перетащите .ttf/.otf/.svg/.dxf на экран

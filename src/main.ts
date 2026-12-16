@@ -62,6 +62,8 @@ const sideColorLabel = $<HTMLElement>('sideColorLabel');
 
 const xrayInput = $<HTMLInputElement>('xrayInput');
 const xrayValue = $<HTMLElement>('xrayValue');
+const explodeInput = $<HTMLInputElement>('explodeInput');
+const explodeValue = $<HTMLElement>('explodeValue');
 const ledsVisibleToggle = $<HTMLInputElement>('ledsVisibleToggle');
 const frameToggle = $<HTMLInputElement>('frameToggle');
 const ledsOnToggle = $<HTMLInputElement>('ledsOnToggle');
@@ -85,6 +87,8 @@ const adminStatusText = $<HTMLDivElement>('adminStatusText');
 const adminBreakdownBox = $<HTMLDivElement>('adminBreakdownBox');
 
 const statusBadge = $<HTMLDivElement>('statusBadge');
+const explodeBtn = $<HTMLButtonElement>('explodeBtn');
+const explodeLegend = $<HTMLDivElement>('explodeLegend');
 const resetCamBtn = $<HTMLButtonElement>('resetCamBtn');
 const frontCamBtn = $<HTMLButtonElement>('frontCamBtn');
 const canvasHost = $<HTMLDivElement>('canvasHost');
@@ -168,6 +172,7 @@ function readConfig(): SignConfig {
     faceColor: selectedFaceOracal.hex,
     sideColor: selectedSideOracal.hex,
     xrayOpacity: Number(xrayInput.value),
+    explodePct: Number(explodeInput.value),
     ledsOn: ledsOnToggle.checked,
     showLedsAndTape: ledsVisibleToggle.checked,
     showWires: wiresToggle.checked,
@@ -181,6 +186,9 @@ function updateLabels(cfg: SignConfig) {
   faceColorLabel.textContent = `${selectedFaceOracal.code} ${selectedFaceOracal.name}`;
   sideColorLabel.textContent = `${selectedSideOracal.code} ${selectedSideOracal.name}`;
   xrayValue.textContent = `${cfg.xrayOpacity}%`;
+  explodeValue.textContent = `${cfg.explodePct}%`;
+  explodeBtn.classList.toggle('active', cfg.explodePct > 0);
+  explodeLegend.classList.toggle('hidden', cfg.explodePct <= 0);
 }
 
 function rebuildAll(fitCameraAfter = false) {
@@ -228,7 +236,7 @@ function rebuildAll(fitCameraAfter = false) {
   viewport.rebuildSign(letters, perLetter, totalBounds, cfg);
 
   if (fitCameraAfter) {
-    viewport.fitCamera(totalBounds, cfg.depthMm, false);
+    viewport.fitCamera(totalBounds, cfg.depthMm, false, cfg.explodePct > 0);
   }
 
   const elapsed = (performance.now() - t0).toFixed(1);
@@ -593,6 +601,7 @@ frameToggle.addEventListener('change', () => {
 });
 
 xrayInput.addEventListener('input', updateVisualsOnly);
+explodeInput.addEventListener('input', updateVisualsOnly);
 ledsVisibleToggle.addEventListener('change', updateVisualsOnly);
 ledsOnToggle.addEventListener('change', updateVisualsOnly);
 wiresToggle.addEventListener('change', updateVisualsOnly);
@@ -633,12 +642,29 @@ canvasHost.addEventListener('drop', (e) => {
   }
 });
 
+explodeBtn.addEventListener('click', () => {
+  const nextPct = Number(explodeInput.value) > 0 ? 0 : 100;
+  explodeInput.value = String(nextPct);
+  updateVisualsOnly();
+  viewport.fitCamera(
+    lastBounds,
+    resolveProfileDepth(Number(heightInput.value)),
+    false,
+    nextPct > 0
+  );
+});
+
 resetCamBtn.addEventListener('click', () => {
-  viewport.fitCamera(lastBounds, resolveProfileDepth(Number(heightInput.value)), false);
+  viewport.fitCamera(
+    lastBounds,
+    resolveProfileDepth(Number(heightInput.value)),
+    false,
+    Number(explodeInput.value) > 0
+  );
 });
 
 frontCamBtn.addEventListener('click', () => {
-  viewport.fitCamera(lastBounds, resolveProfileDepth(Number(heightInput.value)), true);
+  viewport.fitCamera(lastBounds, resolveProfileDepth(Number(heightInput.value)), true, false);
 });
 
 window.addEventListener('hashchange', () => {

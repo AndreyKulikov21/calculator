@@ -112,6 +112,7 @@ export interface SignConfig {
   faceColor: string;
   sideColor: string;
   xrayOpacity: number;
+  explodePct: number;
   ledsOn: boolean;
   showLedsAndTape: boolean;
   showWires: boolean;
