@@ -3,7 +3,7 @@ import { Font } from 'opentype.js';
 import { buildTextContours, loadFontFromFile, loadFontFromUrl } from './fontGeometry';
 import { placeLedsForSign, recommendProfileDepthMm } from './ledPlacer';
 import { calculateBomSummary } from './calculator';
-import { ORACAL_640_PALETTE, ORACAL_8500_PALETTE, OracalColor } from './oracalPalettes';
+import { ORACAL_641_PALETTE, ORACAL_8500_PALETTE, OracalColor } from './oracalPalettes';
 import { SignViewport3D } from './scene3d';
 import { ProfileDepthMm, RectBounds, SignConfig } from './types';
 import { buildVectorContours, loadVectorFile, ParsedVectorData } from './vectorLoader';
@@ -102,7 +102,7 @@ let priceTimer: number | null = null;
 let priceAbort: AbortController | null = null;
 
 let selectedFaceOracal: OracalColor = ORACAL_8500_PALETTE[0]; // 010 Белый
-let selectedSideOracal: OracalColor = ORACAL_640_PALETTE[0]; // 070 Чёрный
+let selectedSideOracal: OracalColor = ORACAL_641_PALETTE[0]; // 070 Чёрный
 
 function renderSwatchPalette(
   container: HTMLDivElement,
@@ -328,7 +328,7 @@ function rebuildAll(fitCameraAfter = false) {
     ${lightRows.join('')}
     <div class="bom-row"><span>Акрил (ORACAL 8500 ${selectedFaceOracal.code}):</span><b>${bom.acrylicAreaM2.toFixed(3)} м² (~${bom.liquidAcrylicKg.toFixed(2)} кг)</b></div>
     <div class="bom-row"><span>Задник ПВХ 5 мм (серый):</span><b>${bom.pvcAreaM2.toFixed(3)} м²</b></div>
-    <div class="bom-row"><span>Профиль ${bom.profileDepthMm}×0.6 мм (ORACAL 640 ${selectedSideOracal.code}, кратно 1 м):</span><b>${bom.profileLengthM} м (факт ${bom.profileRawLengthM.toFixed(2)} м)</b></div>
+    <div class="bom-row"><span>Профиль ${bom.profileDepthMm}×0.6 мм (ORACAL 641 ${selectedSideOracal.code}, кратно 1 м):</span><b>${bom.profileLengthM} м (факт ${bom.profileRawLengthM.toFixed(2)} м)</b></div>
     <div class="bom-row"><span>Металлорама 20×20 мм (кратно 1 м):</span><b>${frameText}</b></div>
     <div class="bom-row"><span>Формула БП (Вт × 1.3):</span><b>${bom.requiredPowerWithReserveW.toFixed(1)} Вт (итог БП: ${bom.psuTotalCapacityW} Вт)</b></div>
   `;
@@ -502,7 +502,7 @@ async function init() {
   renderSwatchPalette(faceSwatches, ORACAL_8500_PALETTE, selectedFaceOracal, (c) => {
     selectedFaceOracal = c;
   });
-  renderSwatchPalette(sideSwatches, ORACAL_640_PALETTE, selectedSideOracal, (c) => {
+  renderSwatchPalette(sideSwatches, ORACAL_641_PALETTE, selectedSideOracal, (c) => {
     selectedSideOracal = c;
   });
 

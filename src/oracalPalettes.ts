@@ -28,8 +28,8 @@ export const ORACAL_8500_PALETTE: OracalColor[] = [
   { code: '070', name: 'Чёрный', hex: '#1b1d20' },
 ];
 
-// ORACAL 640 / 641 Economy Cal (для алюминиевого борта / профиля)
-export const ORACAL_640_PALETTE: OracalColor[] = [
+// ORACAL 641 Economy Cal (для алюминиевого борта / профиля)
+export const ORACAL_641_PALETTE: OracalColor[] = [
   { code: '070', name: 'Чёрный', hex: '#231f20' },
   { code: '073', name: 'Тёмно-серый', hex: '#555555' },
   { code: '071', name: 'Серый', hex: '#86898d' },
