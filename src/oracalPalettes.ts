@@ -55,3 +55,19 @@ export const ORACAL_641_PALETTE: OracalColor[] = [
   { code: '060', name: 'Тёмно-зелёный', hex: '#0a312f' },
   { code: '080', name: 'Коричневый', hex: '#5c3a21' },
 ];
+
+// Стандартная порошковая окраска металлорамы (RAL Classic)
+export const FRAME_RAL_PALETTE: OracalColor[] = [
+  { code: '7024', name: 'Графитовый серый', hex: '#474a51' },
+  { code: '9005', name: 'Чёрный', hex: '#1c1c1e' },
+  { code: '7040', name: 'Серый', hex: '#989ea1' },
+  { code: '7035', name: 'Светло-серый', hex: '#cbd0cc' },
+  { code: '9016', name: 'Белый', hex: '#f1f0ea' },
+  { code: '1015', name: 'Светлая слоновая кость', hex: '#e6d2b5' },
+  { code: '8017', name: 'Шоколадно-коричневый', hex: '#442f29' },
+  { code: '3020', name: 'Красный', hex: '#bb1e10' },
+  { code: '2004', name: 'Оранжевый', hex: '#e75b12' },
+  { code: '1021', name: 'Жёлтый', hex: '#eec900' },
+  { code: '5005', name: 'Синий', hex: '#005387' },
+  { code: '6005', name: 'Зелёный мох', hex: '#114232' },
+];

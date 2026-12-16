@@ -111,6 +111,7 @@ export interface SignConfig {
   depthMm: ProfileDepthMm;
   faceColor: string;
   sideColor: string;
+  frameColor: string;
   xrayOpacity: number;
   explodePct: number;
   ledsOn: boolean;

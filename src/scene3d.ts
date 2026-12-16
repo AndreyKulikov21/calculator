@@ -781,6 +781,7 @@ export class SignViewport3D {
   applyVisualSettings(config: SignConfig) {
     this.sideMat.color.set(config.sideColor);
     this.faceMat.color.set(config.faceColor);
+    this.frameMat.color.set(config.frameColor);
 
     const alpha = Math.max(0.0, Math.min(1.0, 1 - config.xrayOpacity / 100));
     this.faceMat.opacity = alpha;

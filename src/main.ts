@@ -3,7 +3,7 @@ import { Font } from 'opentype.js';
 import { buildTextContours, loadFontFromFile, loadFontFromUrl } from './fontGeometry';
 import { placeLedsForSign, recommendProfileDepthMm } from './ledPlacer';
 import { calculateBomSummary } from './calculator';
-import { ORACAL_641_PALETTE, ORACAL_8500_PALETTE, OracalColor } from './oracalPalettes';
+import { FRAME_RAL_PALETTE, ORACAL_641_PALETTE, ORACAL_8500_PALETTE, OracalColor } from './oracalPalettes';
 import { SignViewport3D } from './scene3d';
 import { ProfileDepthMm, RectBounds, SignConfig } from './types';
 import { buildVectorContours, loadVectorFile, ParsedVectorData } from './vectorLoader';
@@ -57,8 +57,10 @@ const wireWarning = $<HTMLDivElement>('wireWarning');
 
 const faceSwatches = $<HTMLDivElement>('faceSwatches');
 const sideSwatches = $<HTMLDivElement>('sideSwatches');
+const frameSwatches = $<HTMLDivElement>('frameSwatches');
 const faceColorLabel = $<HTMLElement>('faceColorLabel');
 const sideColorLabel = $<HTMLElement>('sideColorLabel');
+const frameColorLabel = $<HTMLElement>('frameColorLabel');
 
 const xrayInput = $<HTMLInputElement>('xrayInput');
 const xrayValue = $<HTMLElement>('xrayValue');
@@ -107,12 +109,14 @@ let priceAbort: AbortController | null = null;
 
 let selectedFaceOracal: OracalColor = ORACAL_8500_PALETTE[0]; // 010 Белый
 let selectedSideOracal: OracalColor = ORACAL_641_PALETTE[0]; // 070 Чёрный
+let selectedFrameRal: OracalColor = FRAME_RAL_PALETTE[0]; // 7024 Графитовый серый
 
 function renderSwatchPalette(
   container: HTMLDivElement,
   palette: OracalColor[],
   selected: OracalColor,
-  onSelect: (c: OracalColor) => void
+  onSelect: (c: OracalColor) => void,
+  prefix = 'ORACAL'
 ) {
   container.innerHTML = '';
   for (const c of palette) {
@@ -120,10 +124,10 @@ function renderSwatchPalette(
     btn.type = 'button';
     btn.className = `swatch${c.code === selected.code ? ' active' : ''}`;
     btn.style.backgroundColor = c.hex;
-    btn.title = `ORACAL ${c.code} — ${c.name}`;
+    btn.title = `${prefix} ${c.code} — ${c.name}`;
     btn.addEventListener('click', () => {
       onSelect(c);
-      renderSwatchPalette(container, palette, c, onSelect);
+      renderSwatchPalette(container, palette, c, onSelect, prefix);
       rebuildAll(false);
     });
     container.appendChild(btn);
@@ -171,6 +175,7 @@ function readConfig(): SignConfig {
     depthMm,
     faceColor: selectedFaceOracal.hex,
     sideColor: selectedSideOracal.hex,
+    frameColor: selectedFrameRal.hex,
     xrayOpacity: Number(xrayInput.value),
     explodePct: Number(explodeInput.value),
     ledsOn: ledsOnToggle.checked,
@@ -185,6 +190,7 @@ function updateLabels(cfg: SignConfig) {
   depthValue.textContent = cfg.autoProfile ? `${cfg.depthMm} мм (Авто)` : `${cfg.depthMm} мм`;
   faceColorLabel.textContent = `${selectedFaceOracal.code} ${selectedFaceOracal.name}`;
   sideColorLabel.textContent = `${selectedSideOracal.code} ${selectedSideOracal.name}`;
+  frameColorLabel.textContent = `${selectedFrameRal.code} ${selectedFrameRal.name}`;
   xrayValue.textContent = `${cfg.xrayOpacity}%`;
   explodeValue.textContent = `${cfg.explodePct}%`;
   explodeBtn.classList.toggle('active', cfg.explodePct > 0);
@@ -337,7 +343,7 @@ function rebuildAll(fitCameraAfter = false) {
     <div class="bom-row"><span>Акрил (ORACAL 8500 ${selectedFaceOracal.code}):</span><b>${bom.acrylicAreaM2.toFixed(3)} м² (~${bom.liquidAcrylicKg.toFixed(2)} кг)</b></div>
     <div class="bom-row"><span>Задник ПВХ 5 мм (серый):</span><b>${bom.pvcAreaM2.toFixed(3)} м²</b></div>
     <div class="bom-row"><span>Профиль ${bom.profileDepthMm}×0.6 мм (ORACAL 641 ${selectedSideOracal.code}, кратно 1 м):</span><b>${bom.profileLengthM} м (факт ${bom.profileRawLengthM.toFixed(2)} м)</b></div>
-    <div class="bom-row"><span>Металлорама 20×20 мм (кратно 1 м):</span><b>${frameText}</b></div>
+    <div class="bom-row"><span>Металлорама 20×20 мм (RAL ${selectedFrameRal.code}, кратно 1 м):</span><b>${frameText}</b></div>
     <div class="bom-row"><span>Формула БП (Вт × 1.3):</span><b>${bom.requiredPowerWithReserveW.toFixed(1)} Вт (итог БП: ${bom.psuTotalCapacityW} Вт)</b></div>
   `;
 
@@ -513,6 +519,15 @@ async function init() {
   renderSwatchPalette(sideSwatches, ORACAL_641_PALETTE, selectedSideOracal, (c) => {
     selectedSideOracal = c;
   });
+  renderSwatchPalette(
+    frameSwatches,
+    FRAME_RAL_PALETTE,
+    selectedFrameRal,
+    (c) => {
+      selectedFrameRal = c;
+    },
+    'RAL'
+  );
 
   try {
     statusBadge.textContent = 'Загрузка 3D-модели Nova 1W и шрифта…';
